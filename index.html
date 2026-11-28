@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SG Mamosta</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SG Mamosta">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1546a0">
+
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:#0f1729;color:#eef3ff;font-family:"Noto Sans Arabic","Noto Naskh Arabic",Tahoma,sans-serif}
+body{display:flex;flex-direction:column;align-items:center;padding:28px 18px 24px}
+.logo{width:84px;height:84px;border-radius:22px;box-shadow:0 10px 30px rgba(32,102,214,.45)}
+h1{font-size:22px;margin:16px 0 4px;text-align:center}
+.sub{color:#9fb0d0;font-size:14px;margin:0 0 22px;text-align:center}
+.list{width:100%;max-width:520px;display:flex;flex-direction:column;gap:14px}
+a.card{display:flex;align-items:center;gap:16px;padding:18px;border-radius:18px;text-decoration:none;color:inherit;background:#18233d;border:1px solid #26345a;transition:transform .12s}
+a.card:active{transform:scale(.98)}
+a.card.main{background:linear-gradient(135deg,#2066d6,#1546a0);border:0}
+.ic{font-size:34px;width:56px;height:56px;display:grid;place-items:center;border-radius:14px;background:rgba(255,255,255,.12);flex:none}
+.t{font-size:18px;font-weight:700}
+.d{font-size:13px;color:#c4d2ee;margin-top:4px;line-height:1.6}
+.note{max-width:520px;margin-top:22px;font-size:13px;line-height:1.8;color:#9fb0d0;background:#141e35;border-radius:14px;padding:12px 14px}
+.net{margin-top:14px;font-size:13px}
+.net.bad{color:#ff8a80}.net.ok{color:#5ee0a6}
+</style>
+</head>
+<body>
+<img class="logo" src="icon.png" alt="">
+<h1 dir="ltr">SG Mamosta</h1>
+<p class="sub">ئامادەبوونی مامۆستایان · قوتابخانەی مەشخەڵانی بنەڕەتی</p>
+
+<div class="list">
+  <a class="card main" href="kiosk.html">
+    <div class="ic">📷</div>
+    <div><div class="t">تۆمارکردنی ئامادەبوون</div>
+    <div class="d">کامێرای ڕوخسار · باجی QR · ناردنی وێنە و ڤیدیۆ · کۆدی تایبەت</div></div>
+  </a>
+  <a class="card" id="admin" href="#">
+    <div class="ic">🖥</div>
+    <div><div class="t">پەڕەی بەڕێوەبەر</div>
+    <div class="d">بینینی داتا، ڕاپۆرت، مۆڵەت و مامۆستایان</div></div>
+  </a>
+  <a class="card" id="teacher" href="#">
+    <div class="ic">👤</div>
+    <div><div class="t">پەڕەی مامۆستا</div>
+    <div class="d">تۆماری خۆت و داواکردنی مۆڵەت</div></div>
+  </a>
+</div>
+
+<div class="note">هەرچی لێرە تۆمار بکرێت، یەکسەر لە بەرنامەی کۆمپیوتەرەکەدا دەردەکەوێت، چونکە هەردووکیان یەک سیستەم بەکاردەهێنن. ئەگەر ئینتەرنێت بڕا، کیۆسکەکە تۆمارەکان پاشەکەوت دەکات و دواتر دەیاننێرێت.</div>
+<div class="note" id="inst" style="display:none;border:1px solid #2066d6">
+<b>دامەزراندن لەسەر ئایفۆن:</b><br>
+١. لە خوارەوەی Safari دوگمەی <b>Share</b> (⬆) دابگرە.<br>
+٢. <b>Add to Home Screen</b> هەڵبژێرە، پاشان <b>Add</b>.<br>
+ئایکۆنی <b dir="ltr">SG Mamosta</b> لەسەر شاشەکەت دروست دەبێت.</div>
+<div class="net" id="net"></div>
+
+<script>
+var API = "https://script.google.com/macros/s/AKfycbwiAGzNhwdPFMbEo68u0DLJSviZJvW1IHAXt8JrJrYI-M1sqduNrD8PEn3EEwmM9ZJgsg/exec";
+try { var saved = localStorage.getItem('tk_api'); if (saved && /^https:\/\/script\.google\.com\/.+\/exec$/.test(saved)) API = saved; } catch (e) {}
+document.getElementById('admin').href = 'frame.html?u=' + encodeURIComponent(API);
+document.getElementById('teacher').href = 'frame.html?u=' + encodeURIComponent(API + '?p=teacher');
+function net() {
+  var n = document.getElementById('net');
+  n.className = 'net ' + (navigator.onLine ? 'ok' : 'bad');
+  n.textContent = navigator.onLine ? '● پەیوەستە بە ئینتەرنێت' : '● ئینتەرنێت نییە — تەنها کیۆسک کار دەکات';
+}
+var standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+if (!standalone && /iPhone|iPad|iPod/.test(navigator.userAgent)) document.getElementById('inst').style.display = 'block';
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+net(); addEventListener('online', net); addEventListener('offline', net);
+</script>
+</body>
+</html>

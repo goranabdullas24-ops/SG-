@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+<script>window.KIOSK_API="https://script.google.com/macros/s/AKfycbwiAGzNhwdPFMbEo68u0DLJSviZJvW1IHAXt8JrJrYI-M1sqduNrD8PEn3EEwmM9ZJgsg/exec";</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<title>کیۆسکی ئامادەبوونی مامۆستایان</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0f1729;color:#fff;font-family:'Noto Sans Arabic',Tahoma,sans-serif;overflow:hidden}
+button,input,select{font:inherit}
+.hide{display:none!important}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column}
+.center{align-items:center;justify-content:center;padding:20px}
+.box{background:#18233d;border:1px solid #2a3a5f;border-radius:16px;padding:22px;width:100%;max-width:420px}
+.box h2{margin:0 0 12px}
+.box input,.box select{width:100%;padding:11px;border-radius:10px;border:1px solid #33456f;background:#0f1729;color:#fff;margin:6px 0 12px}
+.btn{background:#2f5bd3;color:#fff;border:0;border-radius:10px;padding:11px 18px;cursor:pointer;font-weight:600}
+.btn.g{background:#24324f}
+.btn.r{background:#b3261e}
+.err{color:#ff8a80;min-height:1.4em}
+.muted{color:#93a0bd;font-size:14px}
+/* live */
+#live{display:grid;grid-template-columns:1.3fr 1fr;height:100%}
+
+.cam{position:relative;background:#000;overflow:hidden}
+.cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);pointer-events:none}
+.nomirror video,.nomirror canvas{transform:none}
+.cam .hint{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:18px;text-shadow:0 2px 6px #000}
+.cam .oval{position:absolute;left:50%;top:48%;width:44%;aspect-ratio:3/4;transform:translate(-50%,-50%);border:3px dashed rgba(255,255,255,.35);border-radius:50%}
+.side{display:flex;flex-direction:column;padding:18px;gap:14px;min-height:0}
+.top{display:flex;align-items:center;gap:10px}
+.top .sch{font-size:17px;font-weight:700;flex:1}
+.clock{font-size:64px;font-weight:800;letter-spacing:2px;line-height:1;direction:ltr;text-align:center}
+.date{text-align:center;color:#93a0bd}
+#card{flex:1;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;background:#18233d;transition:background .2s;min-height:150px}
+#card .ic{font-size:54px;line-height:1}
+#card .nm{font-size:30px;font-weight:800;margin-top:6px}
+#card .st{font-size:21px;margin-top:4px}
+#card .sm{font-size:15px;opacity:.85;margin-top:4px}
+/* phones (portrait): camera on top, everything else below and always reachable */
+@media(max-width:820px){
+ .scr{height:100dvh}
+ #live,#enroll{display:flex!important;flex-direction:column;height:100%}
+ #live .cam,#enroll .cam{flex:0 0 auto;height:38dvh;min-height:170px}
+ .side{flex:1 1 auto;overflow-y:auto;padding:10px 12px;gap:8px;min-height:0}
+ .top .sch{font-size:14px}
+ .clock{font-size:40px}.date{font-size:12px}
+ #card{flex:1 0 auto;min-height:96px;padding:10px;border-radius:14px}
+ #card .ic{font-size:28px}#card .nm{font-size:21px}#card .st{font-size:16px}#card .sm{font-size:13px}
+ .icons{gap:6px}.chip{padding:7px 10px;font-size:13px}
+ .cam .hint{font-size:14px;bottom:8px}
+ .box{padding:16px}
+ .kp button{font-size:22px;padding:11px}
+ .code{font-size:28px;min-height:40px}
+}
+/* very short screens */
+@media(max-width:820px) and (max-height:680px){
+ #live .cam,#enroll .cam{height:32dvh;min-height:150px}
+ .clock{font-size:32px}
+ #card{min-height:80px}#card .ic{font-size:22px}#card .nm{font-size:18px}#card .st{font-size:14px}
+}
+/* phones in landscape */
+@media(max-height:500px) and (orientation:landscape){
+ .side{overflow-y:auto;padding:8px 10px;gap:6px}
+ .clock{font-size:30px}#card{min-height:70px;padding:8px}#card .ic{font-size:20px}#card .nm{font-size:17px}
+ .chip{padding:5px 9px;font-size:12px}
+ .modal .box{max-height:94dvh;overflow:auto}
+}
+#card.in{background:#0f6b4a}#card.out{background:#2f4fa8}#card.again{background:#3b4a6b}#card.no{background:#8a2a22}#card.late{background:#9a5b06}
+.icons{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.chip{background:#24324f;border:0;color:#cfd8ee;border-radius:30px;padding:8px 14px;cursor:pointer;font-size:14px}
+.chip.on{background:#2f5bd3;color:#fff}
+.net{font-size:12px;padding:3px 9px;border-radius:20px;background:#24324f}
+.net.bad{background:#8a2a22}
+/* keypad */
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;direction:ltr;margin-top:10px}
+.kp button{font-size:26px;padding:14px;border-radius:12px;border:0;background:#24324f;color:#fff;cursor:pointer}
+.kp button:active{background:#2f5bd3}
+.code{font-size:34px;letter-spacing:8px;text-align:center;direction:ltr;min-height:48px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal .box{max-height:94dvh;overflow:auto}
+/* enroll */
+#enroll{display:grid;grid-template-columns:1.3fr 1fr;height:100%}
+
+.list{flex:1;overflow:auto;background:#18233d;border-radius:12px}
+.list div{padding:9px 12px;border-bottom:1px solid #24324f;cursor:pointer;display:flex;justify-content:space-between}
+.list div.sel{background:#2f5bd3}
+.ok{color:#5ee0a6}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SG Mamosta">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1546a0">
+</head>
+<body>
+
+<!-- link setup -->
+<div id="s-link" class="scr center hide"><div class="box">
+  <h2>بەستنەوە بە سیستەم</h2>
+  <p class="muted">لینکی Web app ی سیستەمی مامۆستایان دابنێ (لە بەشی ڕێکخستن ← کیۆسک کۆپی بکە).</p>
+  <input id="apiIn" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec">
+  <button class="btn" id="apiBtn">پاشەکەوت</button><p class="err" id="apiErr"></p>
+</div></div>
+
+<!-- login -->
+<div id="s-login" class="scr center hide"><div class="box">
+  <h2>کیۆسکی ئامادەبوونی مامۆستایان</h2>
+  <p class="muted">PIN ی کیۆسک یان بەڕێوەبەر:</p>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+  <button class="btn" id="pinBtn">چوونەژوورەوە</button> <button class="btn g" id="relink">گۆڕینی لینک</button>
+  <p class="err" id="pinErr"></p>
+</div></div>
+
+<!-- loading -->
+<div id="s-load" class="scr center hide"><div class="box" style="text-align:center"><h2 id="loadT">چاوەڕێ بکە…</h2><p class="muted" id="loadS"></p></div></div>
+
+<!-- live -->
+<div id="s-live" class="scr hide"><div id="live">
+  <div class="cam"><video id="v" playsinline muted autoplay></video><canvas id="ov"></canvas><div class="oval"></div><div class="hint" id="hint"></div></div>
+  <div class="side">
+    <div class="top"><span class="sch" id="sch"></span><span class="net" id="net">●</span></div>
+    <div><div class="clock" id="clock">--:--</div><div class="date" id="date"></div></div>
+    <div id="card"><div class="ic">👋</div><div class="nm">بەخێربێیت</div><div class="st" id="idleT"></div></div>
+    <div class="icons">
+      <button class="chip" id="kpBtn">⌨ کۆدی تایبەت</button>
+      <button class="chip" id="mFace">ڕوخسار</button>
+      <button class="chip" id="mQr">باجی QR</button>
+      <button class="chip" id="camBtn">🔄 کامێرا</button>
+      <button class="chip" id="upBtn">🖼 وێنە / ڤیدیۆ</button><input type="file" id="upF" accept="image/*,video/*" multiple class="hide">
+      <button class="chip" id="fsBtn">⛶</button>
+      <button class="chip" id="admBtn">⚙</button>
+    </div>
+  </div>
+</div></div>
+
+<!-- enroll -->
+<div id="s-enroll" class="scr hide"><div id="enroll">
+  <div class="cam"><video id="v2" playsinline muted autoplay></video><canvas id="ov2"></canvas><div class="oval"></div><div class="hint" id="hint2">مامۆستایەک هەڵبژێرە</div></div>
+  <div class="side">
+    <div class="top"><b style="flex:1">تۆمارکردنی ڕوخسار</b><button class="btn g" id="eCam">🔄 کامێرا</button> <button class="btn g" id="eBack">گەڕانەوە</button></div>
+    <input id="eSearch" placeholder="گەڕان…" style="padding:10px;border-radius:10px;border:1px solid #33456f;background:#0f1729;color:#fff">
+    <div class="list" id="eList"></div>
+    <div id="eSel" class="muted"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="eCap" disabled>📸 گرتنی وێنە (<span id="eN">0</span>/3)</button><button class="btn r hide" id="eDel">سڕینەوەی ڕوخسار</button></div>
+  </div>
+</div></div>
+
+<!-- keypad modal -->
+<div id="kpM" class="modal hide"><div class="box">
+  <h2>کۆدی باجەکەت بنووسە</h2>
+  <div class="code" id="kpCode"></div>
+  <div class="kp" id="kp"></div>
+  <p style="margin-top:12px"><button class="btn g" id="kpClose">داخستن</button></p>
+</div></div>
+
+<!-- admin modal -->
+<div id="admM" class="modal hide"><div class="box">
+  <h2>بەڕێوەبەر</h2>
+  <p class="muted">PIN ی بەڕێوەبەر بۆ تۆمارکردنی ڕوخسار:</p>
+  <input id="aPin" type="password" inputmode="numeric" autocomplete="off">
+  <p class="err" id="aErr"></p>
+  <button class="btn" id="aEnroll">تۆمارکردنی ڕوخسار</button>
+  <button class="btn g" id="aReload">نوێکردنەوەی لیست</button>
+  <button class="btn r" id="aOut">دەرچوون</button>
+  <button class="btn g" id="aClose">داخستن</button>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return localStorage.getItem('tk_'+k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem('tk_'+k):localStorage.setItem('tk_'+k,v)}catch(e){}}};
+const FACE_LIB=window.KIOSK_FACE_LIB||'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/dist/face-api.js';
+const FACE_MODELS=window.KIOSK_MODELS||'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/model';
+const JSQR=window.KIOSK_JSQR||'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+const DAYN=['یەکشەممە','دووشەممە','سێشەممە','چوارشەممە','پێنجشەممە','هەینی','شەممە'];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let API=new URLSearchParams(location.search).get('api')||ls.get('api')||window.KIOSK_API||'';
+let TOKEN=ls.get('tok'),S={},TEACHERS=[],FACES={},matcher=null,running=false,stream=null;
+let useFace=ls.get('face')!=='0',useQr=ls.get('qr')!=='0';
+let QUEUE=JSON.parse(ls.get('queue')||'[]');
+
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('hide',s.id!=='s-'+id))}
+function loading(t,s){$('loadT').textContent=t;$('loadS').textContent=s||'';show('load')}
+async function call(a,data,tok){
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({a,t:tok||TOKEN},data||{})),redirect:'follow'});
+  const j=await r.json();
+  if(j.err==='auth'&&!tok){TOKEN=null;ls.set('tok',null);stopAll();show('login');throw new Error(j.msg)}
+  if(!j.ok){const e=new Error(j.err||'هەڵە');e.server=true;throw e}
+  return j;
+}
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('بارنەبوو: '+src));document.head.appendChild(s)})}
+
+/* ---------- link & login ---------- */
+$('apiBtn').onclick=async()=>{
+  const u=$('apiIn').value.trim();$('apiErr').textContent='';
+  if(!/^https:\/\/script\.google\.com\/.+\/exec/.test(u)&&!u.startsWith('https://fake')){$('apiErr').textContent='لینکەکە دەبێت بە ‎/exec‎ کۆتایی بێت';return}
+  API=u;try{const r=await call('status');if(!r.setup)throw new Error('سیستەمەکە هێشتا ڕێکنەخراوە — یەکەم جار لینکەکە لە وێبگەڕ بکەرەوە و PIN دابنێ');ls.set('api',u);show('login')}catch(e){$('apiErr').textContent=e.message}
+};
+$('relink').onclick=()=>{$('apiIn').value=API;show('link')};
+async function doLogin(){
+  $('pinErr').textContent='';
+  try{const r=await call('login',{pin:$('pin').value},'-');TOKEN=r.t;ls.set('tok',TOKEN);$('pin').value='';await boot()}catch(e){$('pinErr').textContent=e.message}
+}
+$('pinBtn').onclick=doLogin;$('pin').onkeydown=e=>{if(e.key==='Enter')doLogin()};
+
+async function boot(){
+  loading('بارکردنی زانیاری…');
+  let b;
+  try{b=await call('boot',{withToday:1});ls.set('boot',JSON.stringify(b));netOk(true)}
+  catch(e){if(e.server||!ls.get('boot'))throw e;b=JSON.parse(ls.get('boot'));netOk(false)}
+  S=b.settings;TEACHERS=b.teachers;
+  if(b.todayRecs&&b.today){if(TODAY.d!==b.today)TODAY={d:b.today,r:{}};Object.assign(TODAY.r,b.todayRecs);saveToday()}
+  $('sch').textContent=S.school||'ئامادەبوونی مامۆستایان';
+  if(useFace){try{await initFace();await loadFaces()}catch(e){console.warn(e);useFace=false;alertCard('no','ناسینەوەی ڕوخسار بار نەبوو',e.message)}}
+  if(useQr){try{await initQr()}catch(e){useQr=false}}
+  startLive();
+}
+
+/* ---------- face ---------- */
+let faceReady=false;
+async function initFace(){
+  if(faceReady)return;
+  loading('بارکردنی ناسینەوەی ڕوخسار…','یەکەم جار چەند چرکەیەک دەخایەنێت');
+  if(!window.faceapi)await loadScript(FACE_LIB);
+  await faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODELS);
+  await faceapi.nets.faceLandmark68Net.loadFromUri(FACE_MODELS);
+  await faceapi.nets.faceRecognitionNet.loadFromUri(FACE_MODELS);
+  faceReady=true;
+}
+async function loadFaces(){
+  try{FACES=(await call('faces')).faces||{};try{ls.set('faces',JSON.stringify(FACES))}catch(e){}}
+  catch(e){if(e.server||!ls.get('faces'))throw e;FACES=JSON.parse(ls.get('faces'))}
+  const act=new Set(TEACHERS.filter(t=>t.active).map(t=>t.id));
+  const L=Object.entries(FACES).filter(([id,d])=>act.has(id)&&d.length).map(([id,d])=>new faceapi.LabeledFaceDescriptors(id,d.map(x=>new Float32Array(x))));
+  matcher=L.length?new faceapi.FaceMatcher(L,+S.faceThreshold||0.5):null;
+}
+const detOpts=()=>new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.5});
+
+/* ---------- QR ---------- */
+let BD=null;
+async function initQr(){
+  try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code'))BD=new BarcodeDetector({formats:['qr_code']})}catch(e){BD=null}
+  if(!BD&&!window.jsQR)await loadScript(JSQR);
+}
+
+/* ---------- camera ---------- */
+// camera choice: 'user' (front), 'environment' (back) or a specific deviceId (laptops/USB cameras)
+let CAM=ls.get('cam')||'user';
+function camConstraints(){
+  const base={width:{ideal:1280},height:{ideal:720}};
+  if(CAM==='user'||CAM==='environment')return Object.assign(base,{facingMode:{ideal:CAM}});
+  return Object.assign(base,{deviceId:{exact:CAM}});
+}
+function mirrorFor(){
+  const tr=stream&&stream.getVideoTracks()[0];const st=tr&&tr.getSettings?tr.getSettings():{};
+  const back=st.facingMode==='environment'||(!st.facingMode&&CAM==='environment')||/back|rear|environment|پشت/i.test(tr&&tr.label||'');
+  document.querySelectorAll('.cam').forEach(c=>c.classList.toggle('nomirror',!!back));
+}
+async function startCam(vid){
+  if(!stream){
+    try{stream=await navigator.mediaDevices.getUserMedia({video:camConstraints(),audio:false})}
+    catch(e){if(CAM!=='user'){CAM='user';ls.set('cam',CAM);stream=await navigator.mediaDevices.getUserMedia({video:camConstraints(),audio:false})}else throw e}
+  }
+  vid.srcObject=stream;await vid.play().catch(()=>{});mirrorFor();
+}
+async function switchCam(){
+  // cycle: front → back → any other cameras (by device) → front
+  let opts=['user','environment'];
+  try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&d.deviceId);
+    if(ds.length>2||(ds.length===2&&!/front|back|rear|user|environment/i.test(ds.map(d=>d.label).join(' '))))opts=ds.map(d=>d.deviceId);
+  }catch(e){}
+  const cur=stream&&stream.getVideoTracks()[0]&&stream.getVideoTracks()[0].getSettings().deviceId;
+  let i=opts.indexOf(CAM);if(i<0&&cur)i=opts.indexOf(cur);
+  CAM=opts[(i+1)%opts.length];ls.set('cam',CAM);
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  const vid=$('s-enroll').classList.contains('hide')?$('v'):$('v2');
+  try{await startCam(vid);const tr=stream.getVideoTracks()[0];alertCard('again','کامێرا گۆڕدرا',(tr.getSettings().facingMode==='environment'?'کامێرای دواوە':tr.getSettings().facingMode==='user'?'کامێرای پێشەوە':'')+' '+(tr.label||''))}
+  catch(e){alertCard('no','ئەم کامێرایە کار ناکات',String(e.message||e));CAM='user';ls.set('cam',CAM);stream=null;startCam(vid).catch(()=>{})}
+}
+function stopAll(){running=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+
+/* ---------- live ---------- */
+const seen={};let lastAct=0,pending=null;
+function chips(){$('live').style.gridTemplateColumns=(useFace||useQr)?'':'1fr';$('live').style.gridTemplateRows=(useFace||useQr)?'':'1fr';document.querySelector('#live .cam').classList.toggle('hide',!(useFace||useQr));$('mFace').classList.toggle('on',useFace);$('mQr').classList.toggle('on',useQr);
+  $('hint').textContent=useFace&&useQr?'ڕووت لە کامێرا بکە یان باجەکەت نیشان بدە':useFace?'ڕووت لە کامێرا بکە':useQr?'باجەکەت نیشانی کامێرا بدە':'کۆدی تایبەتی خۆت بنووسە'}
+async function startLive(){
+  show('live');chips();idle();
+  if(useFace||useQr){try{await startCam($('v'))}catch(e){alertCard('no','کامێرا کار ناکات','ڕێگە بە کامێرا بدە، یان «کۆدی تایبەت» بەکاربهێنە');}}
+  running=true;loop();
+}
+function idle(){const c=$('card');c.className='';c.innerHTML=`<div class="ic">👋</div><div class="nm">بەخێربێیت</div><div class="st">${useFace?'ڕووت لە کامێرا بکە':'باج یان کۆد'}</div>${QUEUE.length?`<div class="sm">${QUEUE.length} تۆمار چاوەڕێی ئینتەرنێتە</div>`:''}`}
+function alertCard(cls,nm,st,sm){const c=$('card');c.className=cls;c.innerHTML=`<div class="ic">${{in:'✅',out:'👋',again:'ℹ️',no:'⚠️',late:'⏰'}[cls]||''}</div><div class="nm">${esc(nm)}</div><div class="st">${esc(st||'')}</div>${sm?`<div class="sm">${esc(sm)}</div>`:''}`;lastAct=Date.now()}
+let actx=null;
+function beep(ok){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=ok?880:220;g.gain.value=.15;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+(ok?.15:.4))}catch(e){}}
+const fmtMin=m=>m<60?m+' خولەک':Math.floor(m/60)+' کاتژمێر و '+(m%60)+' خولەک';
+
+/* ---------- instant in/out: decide locally, show at once, send in background ---------- */
+let TODAY={d:'',r:{}};
+try{TODAY=JSON.parse(ls.get('today')||'{"d":"","r":{}}')}catch(e){}
+const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const m2=h=>{if(!h)return null;const p=String(h).split(':');return +p[0]*60+ +p[1]};
+function todayRec(){const k=dkey(new Date());if(TODAY.d!==k)TODAY={d:k,r:{}};return TODAY.r}
+function saveToday(){ls.set('today',JSON.stringify(TODAY))}
+function planOf(t,date){ // same rules as the server (shift, am/pm by weekday, own times)
+  const se=S.sess||{am:{start:S.start,end:S.end},pm:{start:S.start,end:S.end}},w=date.getDay();
+  const A=(S.sched&&S.sched.A&&S.sched.A[w])||({0:'am',1:'am',2:'pm',3:'pm',4:'pm'}[w]||'am');
+  const sk=t.shift==='B'?((S.sched&&S.sched.B&&S.sched.B[w])||(A==='am'?'pm':'am')):A;
+  const x=t.shift==='AB'?{start:se.am.start,end:se.pm.end}:(se[sk]||se.am);
+  return {start:t.start||x.start,end:t.end||x.end};
+}
+function findT(req){if(req.id)return TEACHERS.find(x=>x.id===req.id);const c=String(req.code||'').replace(/^T:/,'').trim();return TEACHERS.find(x=>x.code===c)}
+let shownId=null,seqN=0;
+async function punch(req,label){
+  const t=findT(req);
+  if(!t){ // maybe a teacher added after this kiosk loaded its list: ask the server directly
+    try{const r=await call('punchCode',{code:req.code,via:req.via,at:req.at||Date.now()});showResult(r);refreshList()}
+    catch(e){alertCard('no',label||'نەناسرایەوە',e.server?e.message:'ئەم کۆدە نەناسرایەوە');beep(0)}
+    return}
+  // the camera sees the same face/badge many times a second: ignore repeats for a while
+  const gap=req.via==='face'?30000:req.via==='qr'?8000:0;
+  if(gap&&seen[t.id]&&Date.now()-seen[t.id]<gap)return;
+  seen[t.id]=Date.now();
+  if(!t.active){alertCard('no',t.name,'ئەم مامۆستایە ناچالاکە');beep(0);return}
+  const now=req.at?new Date(req.at):new Date(),hh=hm(now),rec=todayRec(),cur=rec[t.id];
+  let kind;
+  if(!cur||!cur.in)kind='in';
+  else if(m2(hh)-m2(cur.out||cur.in)<(+S.cooldown||0))kind='again';
+  else kind='out';
+  const pl=planOf(t,now),w=now.getDay(),dk=dkey(now);
+  const wd=(t.days?String(t.days).split(',').map(Number):(S.days||[0,1,2,3,4])).filter(d=>!String(t.off||'').split(',').filter(Boolean).map(Number).includes(d));
+  const hol=(S.holidays||[]).some(h=>{const p=String(h).split('|'),a=p[0],b=/^\d{4}-/.test(p[1]||'')?p[1]:a;return dk>=a&&dk<=b});
+  const work=wd.includes(w)&&!hol;
+  if(kind==='in'){rec[t.id]={in:hh,out:''};const late=work&&m2(hh)>m2(pl.start)+(+S.grace||0)?m2(hh)-m2(pl.start):0;showResult({kind,name:t.name,time:hh,late})}
+  else if(kind==='out'){cur.out=hh;const early=work&&m2(hh)<m2(pl.end)?m2(pl.end)-m2(hh):0;showResult({kind,name:t.name,time:hh,inTime:cur.in,early})}
+  else {showResult({kind,name:t.name,time:cur.out||cur.in});return}
+  saveToday();shownId=t.id;
+  QUEUE.push({a:'punch',id:t.id,via:req.via||'face',at:now.getTime(),n:++seqN});ls.set('queue',JSON.stringify(QUEUE));
+  flush();
+}
+function showResult(r,quiet){
+  if(r.kind==='in'){alertCard(r.late?'late':'in',r.name,'هاتن '+r.time,r.late?'دواکەوتن: '+fmtMin(r.late):'بەخێربێیت');}
+  else if(r.kind==='out'){alertCard('out',r.name,'ڕۆیشتن '+r.time,'هاتن '+r.inTime+(r.early?' · زوو ڕۆیشتن '+fmtMin(r.early):' · ماندوو نەبیت'));}
+  else alertCard('again',r.name,'پێشتر تۆمار کراوە '+r.time,'دوای خولەکێک دووبارە بیکەوە بۆ ڕۆیشتن');
+  if(!quiet)beep(r.kind!=='again');
+}
+async function refreshList(){try{const b=await call('boot',{withToday:1});S=b.settings;TEACHERS=b.teachers;ls.set('boot',JSON.stringify(b));if(b.todayRecs&&b.today&&TODAY.d===b.today){for(const k in b.todayRecs)if(!TODAY.r[k]||!QUEUE.some(q=>q.id===k))TODAY.r[k]=b.todayRecs[k];saveToday()}}catch(e){}}
+setInterval(()=>{if(TOKEN&&!QUEUE.length)refreshList()},20*60000);
+let flushing=false;
+async function flush(){
+  if(flushing)return;flushing=true;
+  try{
+    while(QUEUE.length){
+      const q=QUEUE[0];let r=null;
+      try{r=await call(q.a,q)}
+      catch(e){if(!e.server){netOk(false);return} r={err:e.message}}
+      QUEUE.shift();ls.set('queue',JSON.stringify(QUEUE));
+      // server is the source of truth: correct the local state and, if still on screen, the card
+      if(r&&r.kind&&q.id){const rec=todayRec();
+        if(r.kind==='in')rec[q.id]={in:r.time,out:''};else if(r.kind==='out')rec[q.id]={in:r.inTime,out:r.time};else if(r.kind==='again'&&r.inTime)rec[q.id]={in:r.inTime,out:r.time!==r.inTime?r.time:''};
+        saveToday();
+        if(shownId===q.id&&lastAct&&Date.now()-lastAct<6000&&r.kind!=='again')showResult(r,true);}
+      else if(r&&r.err&&shownId===q.id&&lastAct){alertCard('no',(TEACHERS.find(x=>x.id===q.id)||{}).name||'',r.err)}
+    }
+    netOk(true);
+  }finally{flushing=false}
+}
+setInterval(()=>{if(QUEUE.length&&TOKEN)flush()},30000);
+setInterval(()=>{if(TOKEN&&running&&!lastAct&&new Date().getHours()<7){location.reload()}},3600000); // daily refresh early morning
+function netOk(ok){const n=$('net');n.classList.toggle('bad',!ok);n.textContent=ok?'● پەیوەستە':'● ئینتەرنێت نییە'+(QUEUE.length?' ('+QUEUE.length+')':'')}
+
+let qrCv=null,frame=0;
+async function loop(){
+  const v=$('v'),cv=$('ov');
+  while(running){
+    const t0=performance.now();
+    if(lastAct&&Date.now()-lastAct>6000){lastAct=0;idle()}
+    if(v.readyState>=2&&!document.hidden&&$('s-live').offsetParent!==null&&$('kpM').classList.contains('hide')){
+      frame++;
+      if(useQr&&(frame%2===0||!useFace)){
+        try{
+          let vals=[];
+          if(BD)vals=(await BD.detect(v)).map(x=>x.rawValue);
+          else if(window.jsQR){qrCv=qrCv||document.createElement('canvas');const k=Math.min(1,640/v.videoWidth);qrCv.width=v.videoWidth*k|0;qrCv.height=v.videoHeight*k|0;const x=qrCv.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,qrCv.width,qrCv.height);const d=x.getImageData(0,0,qrCv.width,qrCv.height);const r=jsQR(d.data,d.width,d.height,{inversionAttempts:'dontInvert'});if(r)vals=[r.data]}
+          for(const val of vals){if(/^T:\d+$/.test(val))punch({code:val,via:'qr'},'باج');else if(!seen['bad'+val]){seen['bad'+val]=Date.now();alertCard('no','باجەکە نەناسرایەوە','ئەم باجە هی ئەم سیستەمە نییە');beep(0)}}
+        }catch(e){}
+      }
+      if(useFace&&faceReady&&(frame%2===1||!useQr)){
+        try{
+          const dets=await faceapi.detectAllFaces(v,detOpts()).withFaceLandmarks().withFaceDescriptors();
+          cv.width=v.videoWidth;cv.height=v.videoHeight;const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);
+          const big=dets.filter(d=>d.detection.box.width>v.videoWidth*0.14).sort((a,b)=>b.detection.box.area-a.detection.box.area);
+          for(const d of big.slice(0,1)){
+            const b=d.detection.box;let col='#ffffff';
+            if(matcher){
+              const m=matcher.findBestMatch(d.descriptor);
+              if(m.label!=='unknown'){
+                col='#5ee0a6';
+                if(pending&&pending.id===m.label&&Date.now()-pending.t<2500){pending.n++}else pending={id:m.label,n:1,t:Date.now()};
+                if(pending.n>=2){punch({id:m.label,via:'face'});pending=null}
+              }else{col='#ff8a80';if(!lastAct)$('hint').textContent='ڕوخسارەکە نەناسرایەوە — باج یان کۆد بەکاربهێنە'}
+            }
+            ctx.strokeStyle=col;ctx.lineWidth=4;ctx.strokeRect(b.x,b.y,b.width,b.height);
+          }
+          if(!big.length&&!lastAct)chips();
+        }catch(e){console.warn(e)}
+      }
+    }
+    await sleep(Math.max(40,180-(performance.now()-t0)));
+  }
+}
+// clock
+function hm(d){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+setInterval(()=>{const d=new Date();$('clock').textContent=hm(d);$('date').textContent=DAYN[d.getDay()]+' '+d.toLocaleDateString('en-GB')},1000);
+
+/* ---------- keypad + USB scanner ---------- */
+let code='';
+$('kp').innerHTML=[1,2,3,4,5,6,7,8,9,'⌫',0,'✓'].map(k=>`<button data-k="${k}">${k}</button>`).join('');
+$('kp').onclick=e=>{const k=e.target.dataset.k;if(k==null)return;if(k==='⌫')code=code.slice(0,-1);else if(k==='✓'){submitCode();return}else if(code.length<8)code+=k;$('kpCode').textContent=code.replace(/./g,'•')};
+function submitCode(){if(code.length<4)return;const c=code;code='';$('kpCode').textContent='';$('kpM').classList.add('hide');punch({code:c,via:'code'},'کۆد')}
+$('kpBtn').onclick=()=>{code='';$('kpCode').textContent='';$('kpM').classList.remove('hide')};
+$('kpClose').onclick=()=>$('kpM').classList.add('hide');
+let kb='',kbT=0;
+document.addEventListener('keydown',e=>{
+  if($('s-live').classList.contains('hide')||e.target.tagName==='INPUT')return;
+  if(!$('kpM').classList.contains('hide')){if(/^\d$/.test(e.key)&&code.length<8){code+=e.key;$('kpCode').textContent=code.replace(/./g,'•')}else if(e.key==='Backspace'){code=code.slice(0,-1);$('kpCode').textContent=code.replace(/./g,'•')}else if(e.key==='Enter')submitCode();return}
+  if(e.key==='Enter'){if(/^T?:?\d{4,8}$/.test(kb))punch({code:kb,via:'qr'},'باج');kb='';return}
+  if(e.key.length===1){if(Date.now()-kbT>300)kb='';kb+=e.key;kbT=Date.now()}
+});
+
+/* ---------- toggles ---------- */
+$('mFace').onclick=async()=>{useFace=!useFace;ls.set('face',useFace?'1':'0');if(useFace&&!faceReady){try{await initFace();await loadFaces()}catch(e){useFace=false}show('live')}if(useFace||useQr)startCam($('v')).catch(()=>{});chips()};
+$('mQr').onclick=async()=>{useQr=!useQr;ls.set('qr',useQr?'1':'0');if(useQr)try{await initQr();await startCam($('v'))}catch(e){};chips()};
+$('camBtn').onclick=()=>switchCam();$('eCam').onclick=()=>switchCam();
+$('upBtn').onclick=()=>$('upF').click();
+$('upF').onchange=async()=>{
+  const files=[...$('upF').files];$('upF').value='';
+  for(const f of files){
+    const isVid=/^video\//.test(f.type)||/\.(mp4|mov|3gp|webm|mkv|m4v)$/i.test(f.name||'');
+    // use the time the photo/video was taken (file time) when it is from today, so a late upload does not count as late
+    const ft=f.lastModified,now=Date.now(),sameDay=ft&&new Date(ft).toDateString()===new Date().toDateString();
+    const at=sameDay&&ft<=now+60000&&now-ft<12*3600000?{at:ft}:{};
+    alertCard('again',isVid?'🎬 خوێندنەوەی ڤیدیۆ…':'🖼 خوێندنەوەی وێنە…',f.name||'','چاوەڕێ بکە');
+    let found={codes:[],ids:[]};
+    try{found=isVid?await scanVideo(f):await scanImage(f)}catch(e){console.warn(e)}
+    const n=found.codes.length+found.ids.length;
+    for(const c of found.codes){await punch(Object.assign({code:c,via:'upload'},at),'باج');if(n>1)await sleep(1500)}
+    for(const id of found.ids){await punch(Object.assign({id,via:'upload'},at),'ڕوخسار');if(n>1)await sleep(1500)}
+    if(!n){alertCard('no',isVid?'لە ڤیدیۆکەدا کەس نەناسرایەوە':'باج یان ڕوخسار نەناسرایەوە',(f.name||'')+' — ڕوونتر بیگرە یان «کۆدی تایبەت» بەکاربهێنە');beep(0)}
+    if(files.length>1)await sleep(1800);
+  }
+};
+// badge codes and enrolled faces in one picture (canvas / bitmap / video frame)
+async function scanSource(src,w,h,out,tries){
+  if(!BD&&!window.jsQR){try{await initQr()}catch(e){}}
+  if(BD){try{(await BD.detect(src)).forEach(r=>{const v=String(r.rawValue||'').trim();if(/^T:\d+$/.test(v)&&!out.codes.includes(v))out.codes.push(v)})}catch(e){}}
+  if(window.jsQR){
+    for(const max of tries){
+      const k=Math.min(1,max/Math.max(w,h)),cv=document.createElement('canvas');
+      cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+      const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,cv.width,cv.height);
+      const d=x.getImageData(0,0,cv.width,cv.height);const r=jsQR(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'});
+      if(r){const v=String(r.data).trim();if(/^T:\d+$/.test(v)&&!out.codes.includes(v))out.codes.push(v);break}
+    }
+  }
+  if(Object.keys(FACES).length){
+    if(!faceReady){try{await initFace();await loadFaces();show('live')}catch(e){show('live');return}}
+    if(!matcher)return;
+    try{
+      const k=Math.min(1,1280/Math.max(w,h)),cv=document.createElement('canvas');
+      cv.width=Math.round(w*k);cv.height=Math.round(h*k);cv.getContext('2d').drawImage(src,0,0,cv.width,cv.height);
+      const dets=await faceapi.detectAllFaces(cv,new faceapi.TinyFaceDetectorOptions({inputSize:608,scoreThreshold:0.45})).withFaceLandmarks().withFaceDescriptors();
+      for(const d of dets){const m=matcher.findBestMatch(d.descriptor);if(m.label!=='unknown'&&!out.ids.includes(m.label))out.ids.push(m.label)}
+    }catch(e){console.warn(e)}
+  }
+}
+async function scanImage(f){
+  const out={codes:[],ids:[]};
+  const img=await createImageBitmap(f);
+  await scanSource(img,img.width,img.height,out,[1400,900,600,2000]);
+  return dedupe(out);
+}
+// a short video: look at a frame every ~0.6 s (at most 60 frames)
+async function scanVideo(f){
+  const out={codes:[],ids:[]},url=URL.createObjectURL(f),v=document.createElement('video');
+  v.muted=true;v.playsInline=true;v.preload='auto';v.src=url;
+  try{
+    await new Promise((res,rej)=>{v.onloadeddata=res;v.onerror=()=>rej(new Error('ڤیدیۆکە نەکرایەوە'));setTimeout(()=>rej(new Error('ڤیدیۆکە نەکرایەوە')),20000)});
+    const dur=isFinite(v.duration)&&v.duration>0?v.duration:10,step=Math.max(0.6,dur/60);
+    for(let t=Math.min(0.2,dur/2);t<dur;t+=step){
+      await new Promise(res=>{const done=()=>{v.removeEventListener('seeked',done);res()};v.addEventListener('seeked',done);v.currentTime=t;setTimeout(done,3000)});
+      if(!v.videoWidth)continue;
+      {const st=$('card').querySelector('.st');if(st)st.textContent='چرکەی '+Math.round(t)+' لە '+Math.round(dur);lastAct=Date.now()}
+      await scanSource(v,v.videoWidth,v.videoHeight,out,[900,600]);
+    }
+  }finally{URL.revokeObjectURL(url);v.removeAttribute('src');try{v.load()}catch(e){}}
+  return dedupe(out);
+}
+// a badge and a face of the same teacher count once
+function dedupe(out){
+  const byCode=new Set(out.codes.map(c=>{const t=findT({code:c});return t&&t.id}).filter(Boolean));
+  out.ids=out.ids.filter(id=>!byCode.has(id));return out;
+}
+$('fsBtn').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
+
+/* ---------- admin ---------- */
+let ADMIN=null;
+$('admBtn').onclick=()=>{$('aErr').textContent='';$('aPin').value='';$('admM').classList.remove('hide');$('aPin').focus()};
+$('aClose').onclick=()=>$('admM').classList.add('hide');
+async function adminTok(){
+  const r=await call('login',{pin:$('aPin').value,need:'admin'},'-');return r.t;
+}
+$('aEnroll').onclick=async()=>{try{ADMIN=await adminTok();$('admM').classList.add('hide');openEnroll()}catch(e){$('aErr').textContent=e.message}};
+$('aReload').onclick=async()=>{$('admM').classList.add('hide');running=false;await sleep(300);boot().catch(e=>alertCard('no','هەڵە',e.message))};
+$('aOut').onclick=async()=>{try{await adminTok()}catch(e){$('aErr').textContent=e.message;return}$('admM').classList.add('hide');stopAll();TOKEN=null;ls.set('tok',null);show('login')};
+
+/* ---------- enroll ---------- */
+let E={id:null,desc:[]};
+async function openEnroll(){
+  running=false;
+  if(!faceReady){try{await initFace();}catch(e){alertCard('no','ناسینەوەی ڕوخسار بار نەبوو',e.message);startLive();return}}
+  show('enroll');renderEList();await startCam($('v2')).catch(()=>{$('hint2').textContent='کامێرا کار ناکات'});
+  enrollLoop();
+}
+$('eSearch').oninput=renderEList;
+function renderEList(){
+  const q=$('eSearch').value.trim();
+  $('eList').innerHTML=TEACHERS.filter(t=>t.active&&(!q||t.name.includes(q))).sort((a,b)=>a.name.localeCompare(b.name,'ckb'))
+   .map(t=>`<div data-id="${t.id}" class="${E.id===t.id?'sel':''}"><span>${esc(t.name)}</span><span class="${FACES[t.id]?'ok':'muted'}">${FACES[t.id]?'✓ تۆمارکراوە':'—'}</span></div>`).join('');
+}
+$('eList').onclick=e=>{const d=e.target.closest('[data-id]');if(!d)return;E={id:d.dataset.id,desc:[]};$('eN').textContent=0;$('eCap').disabled=false;
+  $('eSel').textContent='هەڵبژێردراو: '+TEACHERS.find(t=>t.id===E.id).name;$('eDel').classList.toggle('hide',!FACES[E.id]);$('hint2').textContent='ڕووی لە کامێرا بێت و «گرتنی وێنە» دابگرە';renderEList()};
+let lastDet=null;
+async function enrollLoop(){
+  const v=$('v2'),cv=$('ov2');
+  while(!$('s-enroll').classList.contains('hide')){
+    if(v.readyState>=2){try{
+      const d=await faceapi.detectSingleFace(v,detOpts()).withFaceLandmarks().withFaceDescriptor();
+      cv.width=v.videoWidth;cv.height=v.videoHeight;const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);
+      lastDet=d&&d.detection.box.width>v.videoWidth*0.18?d:null;
+      if(d){const b=d.detection.box;ctx.strokeStyle=lastDet?'#5ee0a6':'#ffcc66';ctx.lineWidth=4;ctx.strokeRect(b.x,b.y,b.width,b.height)}
+    }catch(e){}}
+    await sleep(200);
+  }
+}
+$('eCap').onclick=async()=>{
+  if(!E.id)return;
+  if(!lastDet){$('hint2').textContent='ڕوخسار دیار نییە یان زۆر دوورە — نزیکتر ببەرەوە';return}
+  E.desc.push(Array.from(lastDet.descriptor));$('eN').textContent=E.desc.length;
+  $('hint2').textContent=E.desc.length<3?'باشە! سەرت کەمێک بجوڵێنە و دووبارە':'پاشەکەوت دەکرێت…';
+  if(E.desc.length>=3){
+    $('eCap').disabled=true;
+    try{await call('saveFace',{id:E.id,desc:E.desc},ADMIN);FACES[E.id]=E.desc;$('hint2').textContent='✓ ڕوخسار تۆمار کرا';renderEList();$('eDel').classList.remove('hide')}
+    catch(e){$('hint2').textContent=e.message}
+    E.desc=[];$('eN').textContent=0;$('eCap').disabled=false;
+  }
+};
+$('eDel').onclick=async()=>{if(!E.id||!confirm('ڕوخساری ئەم مامۆستایە بسڕدرێتەوە؟'))return;try{await call('delFace',{id:E.id},ADMIN);delete FACES[E.id];renderEList();$('eDel').classList.add('hide')}catch(e){$('hint2').textContent=e.message}};
+$('eBack').onclick=async()=>{ADMIN=null;show('load');await loadFaces().catch(()=>{});startLive()};
+
+/* ---------- start ---------- */
+(async()=>{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){useFace=false;useQr=false}
+  if(!API){show('link');return}
+  if(!TOKEN){show('login');return}
+  try{await boot()}catch(e){if(!TOKEN)return;loading('پەیوەندی نییە','دووبارە هەوڵ دەدرێتەوە…');setTimeout(()=>location.reload(),15000)}
+})();
+</script>
+<a href="./" id="sgHome" aria-label="سەرەکی" style="position:fixed;z-index:2147483647;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;background:rgba(21,70,160,.85);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.35)">⌂</a>
+</body>
+</html>

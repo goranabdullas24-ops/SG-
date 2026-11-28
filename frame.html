@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SG Mamosta</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SG Mamosta">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1546a0">
+
+<style>
+html,body{margin:0;height:100%;background:#f4f6fb;overflow:hidden;font-family:"Noto Sans Arabic",Tahoma,sans-serif}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
+#ld{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#1b2540;background:#f4f6fb;z-index:2;text-align:center;padding:20px}
+.sp{width:42px;height:42px;border:5px solid #d6def0;border-top-color:#2066d6;border-radius:50%;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+button{font:inherit;font-size:16px;padding:10px 26px;border:0;border-radius:10px;background:#2066d6;color:#fff}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<a href="./" id="sgHome" aria-label="سەرەکی" style="position:fixed;z-index:2147483647;left:calc(10px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));width:38px;height:38px;opacity:.75;width:44px;height:44px;border-radius:50%;background:rgba(21,70,160,.85);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.35)">⌂</a>
+<div id="ld"><div class="sp" id="sp"></div><div id="t">چاوەڕێ بکە…</div><button id="b" class="hide" onclick="location.reload()">هەوڵدانەوە</button></div>
+<script>
+// The Apps Script page is shown inside a frame: Google does not show its
+// "created by a Google Apps Script user" bar on embedded pages.
+var u = new URLSearchParams(location.search).get('u') || '';
+if (!/^https:\/\/script\.google\.com\/.+\/exec(\?.*)?$/.test(u)) u = '';
+if (!navigator.onLine || !u) {
+  document.getElementById('sp').className = 'hide';
+  document.getElementById('t').textContent = u ? 'ئینتەرنێت نییە' : 'لینک هەڵەیە';
+  document.getElementById('b').className = '';
+} else {
+  var f = document.createElement('iframe');
+  f.setAttribute('allow', 'camera; microphone; clipboard-read; clipboard-write; fullscreen; autoplay');
+  f.setAttribute('allowfullscreen', '');
+  f.onload = function () { document.getElementById('ld').className = 'hide'; };
+  f.src = u;
+  document.body.appendChild(f);
+  setTimeout(function () { document.getElementById('ld').className = 'hide'; }, 15000);
+}
+</script>
+</body>
+</html>
