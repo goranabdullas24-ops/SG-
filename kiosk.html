@@ -292,10 +292,22 @@ function chips(){$('live').style.gridTemplateColumns=(useFace||useQr)?'':'1fr';$
   $('hint').textContent=useFace&&useQr?'ڕووت لە کامێرا بکە یان باجەکەت نیشان بدە':useFace?'ڕووت لە کامێرا بکە':useQr?'باجەکەت نیشانی کامێرا بدە':'کۆدی تایبەتی خۆت بنووسە'}
 async function startLive(){
   show('live');chips();idle();
-  if(useFace||useQr){try{await startCam($('v'))}catch(e){alertCard('no','کامێرا کار ناکات','ڕێگە بە کامێرا بدە، یان «کۆدی تایبەت» بەکاربهێنە');}}
+  if(useFace||useQr)await tryCam(2);
   running=true;loop();
 }
-function idle(){const c=$('card');c.className='';c.innerHTML=`<div class="ic">👋</div><div class="nm">بەخێربێیت</div><div class="st">${useFace?'ڕووت لە کامێرا بکە':'باج یان کۆد'}</div>${QUEUE.length?`<div class="sm">${QUEUE.length} تۆمار چاوەڕێی ئینتەرنێتە</div>`:''}`}
+// the camera may be refused the first time (permission still being asked): try again, and on a tap
+let camFail=false;
+async function tryCam(left){
+  try{await startCam($('v'));camFail=false;return true}
+  catch(e){
+    if(left>0){await sleep(2500);return tryCam(left-1)}
+    camFail=true;
+    alertCard('no','کامێرا کار ناکات','ڕێگە بە کامێرا بدە، پاشان دەست لێرە بدە بۆ هەوڵدانەوە','یان «🖼 وێنە / ڤیدیۆ» یان «کۆدی تایبەت» بەکاربهێنە');
+    return false;
+  }
+}
+document.addEventListener('click',e=>{if(camFail&&e.target.closest&&e.target.closest('#card')){alertCard('again','کردنەوەی کامێرا…','');tryCam(0)}});
+function idle(){const c=$('card');if(typeof camFail!=='undefined'&&camFail){c.className='no';c.innerHTML='<div class="ic">📷</div><div class="nm">کامێرا کار ناکات</div><div class="st">دەست لێرە بدە بۆ هەوڵدانەوە</div>';return}c.className='';c.innerHTML=`<div class="ic">👋</div><div class="nm">بەخێربێیت</div><div class="st">${useFace?'ڕووت لە کامێرا بکە':'باج یان کۆد'}</div>${QUEUE.length?`<div class="sm">${QUEUE.length} تۆمار چاوەڕێی ئینتەرنێتە</div>`:''}`}
 function alertCard(cls,nm,st,sm){const c=$('card');c.className=cls;c.innerHTML=`<div class="ic">${{in:'✅',out:'👋',again:'ℹ️',no:'⚠️',late:'⏰'}[cls]||''}</div><div class="nm">${esc(nm)}</div><div class="st">${esc(st||'')}</div>${sm?`<div class="sm">${esc(sm)}</div>`:''}`;lastAct=Date.now()}
 let actx=null;
 function beep(ok){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=ok?880:220;g.gain.value=.15;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+(ok?.15:.4))}catch(e){}}
@@ -573,5 +585,6 @@ $('eBack').onclick=async()=>{ADMIN=null;show('load');await loadFaces().catch(()=
 })();
 </script>
 <a href="./" id="sgHome" aria-label="سەرەکی" style="position:fixed;z-index:2147483647;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;background:rgba(21,70,160,.85);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.35)">⌂</a>
+
 </body>
 </html>
