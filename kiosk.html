@@ -239,15 +239,29 @@ async function loadFaces(){
   catch(e){if(e.server||!ls.get('faces'))throw e;FACES=JSON.parse(ls.get('faces'))}
   const act=new Set(TEACHERS.filter(t=>t.active).map(t=>t.id));
   const L=Object.entries(FACES).filter(([id,d])=>act.has(id)&&d.length).map(([id,d])=>new faceapi.LabeledFaceDescriptors(id,d.map(x=>new Float32Array(x))));
-  matcher=L.length?new faceapi.FaceMatcher(L,+S.faceThreshold||0.5):null;
+  matcher=L.length?new faceapi.FaceMatcher(L,faceThr()):null;
 }
-const detOpts=()=>new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.5});
+const detOpts=()=>new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:0.4});
+// a face registered on one device must also match on another camera: never stricter than 0.55
+const faceThr=()=>Math.max(+S.faceThreshold||0.55,0.55);
 
 /* ---------- QR ---------- */
 let BD=null;
 async function initQr(){
   try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code'))BD=new BarcodeDetector({formats:['qr_code']})}catch(e){BD=null}
-  if(!BD&&!window.jsQR)await loadScript(JSQR);
+  // the phone's own reader can silently find nothing, so jsQR is always kept as a second reader
+  if(!window.jsQR){try{await loadScript(JSQR)}catch(e){if(!BD)throw e}}
+}
+// reads a badge from the camera picture: whole picture, then the middle part enlarged (badge held further away)
+function qrScan(v,n){
+  if(!window.jsQR||!v.videoWidth)return [];
+  qrCv=qrCv||document.createElement('canvas');
+  const W=v.videoWidth,H=v.videoHeight,zoom=n%2===1,sx=zoom?W*0.2:0,sy=zoom?H*0.15:0,sw=zoom?W*0.6:W,sh=zoom?H*0.7:H;
+  const k=Math.min(1,800/Math.max(sw,sh));qrCv.width=sw*k|0;qrCv.height=sh*k|0;
+  const x=qrCv.getContext('2d',{willReadFrequently:true});x.drawImage(v,sx,sy,sw,sh,0,0,qrCv.width,qrCv.height);
+  const d=x.getImageData(0,0,qrCv.width,qrCv.height);
+  const r=jsQR(d.data,d.width,d.height,{inversionAttempts:n%4===3?'attemptBoth':'dontInvert'});
+  return r?[r.data]:[];
 }
 
 /* ---------- camera ---------- */
@@ -288,8 +302,17 @@ function stopAll(){running=false;if(stream){stream.getTracks().forEach(t=>t.stop
 
 /* ---------- live ---------- */
 const seen={};let lastAct=0,pending=null;
-function chips(){$('live').style.gridTemplateColumns=(useFace||useQr)?'':'1fr';$('live').style.gridTemplateRows=(useFace||useQr)?'':'1fr';document.querySelector('#live .cam').classList.toggle('hide',!(useFace||useQr));$('mFace').classList.toggle('on',useFace);$('mQr').classList.toggle('on',useQr);
+function chips(){setTimeout(noFacesNote,0);$('live').style.gridTemplateColumns=(useFace||useQr)?'':'1fr';$('live').style.gridTemplateRows=(useFace||useQr)?'':'1fr';document.querySelector('#live .cam').classList.toggle('hide',!(useFace||useQr));$('mFace').classList.toggle('on',useFace);$('mQr').classList.toggle('on',useQr);
   $('hint').textContent=useFace&&useQr?'ڕووت لە کامێرا بکە یان باجەکەت نیشان بدە':useFace?'ڕووت لە کامێرا بکە':useQr?'باجەکەت نیشانی کامێرا بدە':'کۆدی تایبەتی خۆت بنووسە'}
+// a visible note and button when faces are on but nobody's face is registered yet
+function noFacesNote(){
+  let n=$('noFaces');
+  const need=useFace&&faceReady&&!matcher;
+  if(!need){if(n)n.remove();return}
+  if(!n){n=document.createElement('button');n.id='noFaces';n.className='chip';n.style.cssText='background:#ffcc66;color:#1b2540;font-weight:700';
+    n.textContent='👤 هیچ ڕوخسارێک تۆمار نەکراوە — تۆمارکردن';n.onclick=()=>$('admBtn').click();
+    document.querySelector('#live .icons').prepend(n)}
+}
 async function startLive(){
   show('live');chips();idle();
   if(useFace||useQr)await tryCam(2);
@@ -387,19 +410,20 @@ setInterval(()=>{if(QUEUE.length&&TOKEN)flush()},30000);
 setInterval(()=>{if(TOKEN&&running&&!lastAct&&new Date().getHours()<7){location.reload()}},3600000); // daily refresh early morning
 function netOk(ok){const n=$('net');n.classList.toggle('bad',!ok);n.textContent=ok?'● پەیوەستە':'● ئینتەرنێت نییە'+(QUEUE.length?' ('+QUEUE.length+')':'')}
 
-let qrCv=null,frame=0;
+let qrCv=null,frame=0,qrN=0;
 async function loop(){
   const v=$('v'),cv=$('ov');
   while(running){
     const t0=performance.now();
     if(lastAct&&Date.now()-lastAct>6000){lastAct=0;idle()}
-    if(v.readyState>=2&&!document.hidden&&$('s-live').offsetParent!==null&&$('kpM').classList.contains('hide')){
+    if(v.readyState>=2&&!document.hidden&&!$('s-live').classList.contains('hide')&&$('kpM').classList.contains('hide')){
       frame++;
       if(useQr&&(frame%2===0||!useFace)){
         try{
           let vals=[];
-          if(BD)vals=(await BD.detect(v)).map(x=>x.rawValue);
-          else if(window.jsQR){qrCv=qrCv||document.createElement('canvas');const k=Math.min(1,640/v.videoWidth);qrCv.width=v.videoWidth*k|0;qrCv.height=v.videoHeight*k|0;const x=qrCv.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,qrCv.width,qrCv.height);const d=x.getImageData(0,0,qrCv.width,qrCv.height);const r=jsQR(d.data,d.width,d.height,{inversionAttempts:'dontInvert'});if(r)vals=[r.data]}
+          if(BD){try{vals=(await BD.detect(v)).map(x=>x.rawValue)}catch(e){}}
+          if(!vals.length)vals=qrScan(v,++qrN);
+          vals=vals.map(x=>String(x||'').trim()).filter(Boolean);
           for(const val of vals){if(/^T:\d+$/.test(val))punch({code:val,via:'qr'},'باج');else if(!seen['bad'+val]){seen['bad'+val]=Date.now();alertCard('no','باجەکە نەناسرایەوە','ئەم باجە هی ئەم سیستەمە نییە');beep(0)}}
         }catch(e){}
       }
@@ -407,9 +431,10 @@ async function loop(){
         try{
           const dets=await faceapi.detectAllFaces(v,detOpts()).withFaceLandmarks().withFaceDescriptors();
           cv.width=v.videoWidth;cv.height=v.videoHeight;const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);
-          const big=dets.filter(d=>d.detection.box.width>v.videoWidth*0.14).sort((a,b)=>b.detection.box.area-a.detection.box.area);
+          const big=dets.filter(d=>d.detection.box.width>v.videoWidth*0.09).sort((a,b)=>b.detection.box.area-a.detection.box.area);
           for(const d of big.slice(0,1)){
             const b=d.detection.box;let col='#ffffff';
+            if(!matcher&&!lastAct)$('hint').textContent='هیچ ڕوخسارێک تۆمار نەکراوە: ⚙ ← تۆمارکردنی ڕوخسار';
             if(matcher){
               const m=matcher.findBestMatch(d.descriptor);
               if(m.label!=='unknown'){
@@ -555,7 +580,7 @@ async function enrollLoop(){
     if(v.readyState>=2){try{
       const d=await faceapi.detectSingleFace(v,detOpts()).withFaceLandmarks().withFaceDescriptor();
       cv.width=v.videoWidth;cv.height=v.videoHeight;const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);
-      lastDet=d&&d.detection.box.width>v.videoWidth*0.18?d:null;
+      lastDet=d&&d.detection.box.width>v.videoWidth*0.12?d:null;
       if(d){const b=d.detection.box;ctx.strokeStyle=lastDet?'#5ee0a6':'#ffcc66';ctx.lineWidth=4;ctx.strokeRect(b.x,b.y,b.width,b.height)}
     }catch(e){}}
     await sleep(200);

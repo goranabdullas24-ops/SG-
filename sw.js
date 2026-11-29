@@ -1,6 +1,6 @@
 // SG Mamosta: keeps the app pages on the phone so the kiosk opens without internet.
 // Pages are fetched fresh when online; the saved copy is used only when offline.
-const C = 'sg-mamosta-v2';
+const C = 'sg-mamosta-v3';
 const FILES = ['./', 'index.html', 'kiosk.html', 'frame.html', 'icon.png', 'apple-touch-icon.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
